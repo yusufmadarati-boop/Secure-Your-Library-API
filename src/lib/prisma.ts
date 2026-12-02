@@ -2,14 +2,22 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.js";
 
-const connectionString = process.env.DATABASE_URL;
+const createPrismaClient = (): PrismaClient => {
+  const injected = (globalThis as { __TEST_PRISMA__?: PrismaClient }).__TEST_PRISMA__;
+  if (injected) {
+    return injected;
+  }
 
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not set in environment variables");
-}
+  const connectionString = process.env.DATABASE_URL;
 
-const adapter = new PrismaPg({ connectionString });
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not set in environment variables");
+  }
 
-export const prisma = new PrismaClient({ adapter });
+  const adapter = new PrismaPg({ connectionString });
+  return new PrismaClient({ adapter });
+};
+
+export const prisma: PrismaClient = createPrismaClient();
 
 export default prisma;

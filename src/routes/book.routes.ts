@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { bookController } from "../controllers/book.controller.js";
+import { authenticate, authorize } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
   CreateBookSchema,
@@ -9,24 +10,43 @@ import {
 
 const router = Router();
 
-// 1. GET /api/books - Get all books
-router.get("/", bookController.getAllBooks);
+// All book endpoints require authentication (Guest access denied -> 401)
+router.use(authenticate);
 
-// 2. GET /api/books/:id - Get single book by ID
-router.get("/:id", validate(BookIdParamSchema, "params"), bookController.getBookById);
+// 1. GET /api/books - View Books (Allowed: USER, ADMIN)
+router.get("/", authorize("USER", "ADMIN"), bookController.getAllBooks);
 
-// 3. POST /api/books - Create new book (validated with Zod)
-router.post("/", validate(CreateBookSchema, "body"), bookController.createBook);
+// 2. GET /api/books/:id - View Book Details (Allowed: USER, ADMIN)
+router.get(
+  "/:id",
+  authorize("USER", "ADMIN"),
+  validate(BookIdParamSchema, "params"),
+  bookController.getBookById
+);
 
-// 4. PATCH /api/books/:id - Partially update book (validated with Zod)
+// 3. POST /api/books - Add Book (Allowed: ADMIN only)
+router.post(
+  "/",
+  authorize("ADMIN"),
+  validate(CreateBookSchema, "body"),
+  bookController.createBook
+);
+
+// 4. PATCH /api/books/:id - Update Book (Allowed: ADMIN only)
 router.patch(
   "/:id",
+  authorize("ADMIN"),
   validate(BookIdParamSchema, "params"),
   validate(UpdateBookSchema, "body"),
   bookController.updateBook
 );
 
-// 5. DELETE /api/books/:id - Delete book by ID
-router.delete("/:id", validate(BookIdParamSchema, "params"), bookController.deleteBook);
+// 5. DELETE /api/books/:id - Delete Book (Allowed: ADMIN only)
+router.delete(
+  "/:id",
+  authorize("ADMIN"),
+  validate(BookIdParamSchema, "params"),
+  bookController.deleteBook
+);
 
 export default router;

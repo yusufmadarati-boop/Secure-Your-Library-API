@@ -1,14 +1,34 @@
 {
   "info": {
-    "_postman_id": "a9c7b12d-45f8-4e33-9112-984e4e99f123",
-    "name": "Library Book Management API (Prisma + PostgreSQL)",
-    "description": "Postman Collection for testing the upgraded Library Book Management REST API (Express 5 + TypeScript + Prisma ORM + PostgreSQL). Includes all 5 CRUD operations, Zod validation tests, filtering, and error handling.",
+    "_postman_id": "a9c7b12d-45f8-4e33-9112-984e4e99f777",
+    "name": "Secure Library Book Management API (JWT + RBAC)",
+    "description": "Session 7 Assignment Postman Collection for the Secure Library Book Management API (Express 5 + TypeScript + Prisma + PostgreSQL + Zod + JWT Access/Refresh + bcrypt + RBAC). Includes automated token capture scripts for seamless USER and ADMIN testing.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
       "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": "",
       "type": "string"
     },
     {
@@ -19,180 +39,487 @@
   ],
   "item": [
     {
-      "name": "0. Health & Welcome",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/",
-          "host": ["{{baseUrl}}"],
-          "path": [""]
-        },
-        "description": "Checks the API status and returns the list of available endpoints."
-      }
-    },
-    {
-      "name": "1. Get All Books",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books"]
-        },
-        "description": "Retrieve all books from PostgreSQL via Prisma."
-      }
-    },
-    {
-      "name": "1b. Get All Books (Filtered)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/books?available=true&genre=Software%20Engineering",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books"],
-          "query": [
+      "name": "1. Authentication & JWT Flows",
+      "item": [
+        {
+          "name": "1.1 Register User (USER Role)",
+          "event": [
             {
-              "key": "available",
-              "value": "true"
-            },
-            {
-              "key": "genre",
-              "value": "Software Engineering"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('userAccessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                  "}"
+                ]
+              }
             }
-          ]
-        },
-        "description": "Filter books by availability and genre in PostgreSQL."
-      }
-    },
-    {
-      "name": "2. Get Book by ID",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/books/{{bookId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books", "{{bookId}}"]
-        },
-        "description": "Retrieve a single book by its ID."
-      }
-    },
-    {
-      "name": "2b. Get Book by ID (Not Found - 404)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/books/non-existent-id",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books", "non-existent-id"]
-        },
-        "description": "Expected 404 error when book ID does not exist."
-      }
-    },
-    {
-      "name": "3. Create Book (POST)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Library Reader\",\n  \"email\": \"reader@library.com\",\n  \"password\": \"User@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Registers a new USER account (password hashed with bcrypt) and returns access & refresh tokens."
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"title\": \"Designing Data-Intensive Applications\",\n  \"author\": \"Martin Kleppmann\",\n  \"genre\": \"Data Engineering\",\n  \"available\": true\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/api/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books"]
-        },
-        "description": "Create a new book in PostgreSQL with Zod validation. Available defaults to true if omitted."
-      }
-    },
-    {
-      "name": "3b. Create Book (Zod Validation Error - 400)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "1.2 Register Admin (ADMIN Role)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('adminAccessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chief Librarian\",\n  \"email\": \"librarian@library.com\",\n  \"password\": \"Admin@123\",\n  \"role\": \"ADMIN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Registers an ADMIN account and stores adminAccessToken in collection variables."
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"title\": \"\",\n  \"genre\": \"Science\"\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/api/books",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books"]
-        },
-        "description": "Tests Zod validation by omitting required author and leaving title empty."
-      }
-    },
-    {
-      "name": "4. Update Book (PATCH)",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "1.3 Login as Seeded USER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('userAccessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@library.com\",\n  \"password\": \"User@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Logs in with the seeded USER account and saves accessToken, userAccessToken, and refreshToken."
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"available\": false,\n  \"genre\": \"Advanced Programming\"\n}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/api/books/{{bookId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books", "{{bookId}}"]
-        },
-        "description": "Partially update book fields (title, author, genre, or available) in PostgreSQL."
-      }
-    },
-    {
-      "name": "4b. Update Book (Zod Validation Error - 400)",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        {
+          "name": "1.4 Login as Seeded ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('adminAccessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@library.com\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Logs in with the seeded ADMIN account and saves accessToken, adminAccessToken, and refreshToken."
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{}"
         },
-        "url": {
-          "raw": "{{baseUrl}}/api/books/{{bookId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books", "{{bookId}}"]
+        {
+          "name": "1.5 Get Current User Profile (/api/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Returns the currently authenticated user's profile (without password)."
+          }
         },
-        "description": "Fails validation because at least one field must be provided in PATCH body."
-      }
+        {
+          "name": "1.6 Refresh JWT Tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', json.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "refresh"]
+            },
+            "description": "Rotates the refresh token in PostgreSQL and returns a fresh accessToken + refreshToken pair."
+          }
+        },
+        {
+          "name": "1.7 Logout (Revoke Refresh Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout"]
+            },
+            "description": "Revokes the provided refresh token so it can no longer be used to obtain access tokens."
+          }
+        }
+      ]
     },
     {
-      "name": "5. Delete Book (DELETE)",
-      "request": {
-        "method": "DELETE",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/api/books/{{bookId}}",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "books", "{{bookId}}"]
+      "name": "2. Books CRUD & Role-Based Authorization",
+      "item": [
+        {
+          "name": "2.0 Health & Security Overview (Public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            },
+            "description": "Public health endpoint listing authentication and role-protected book endpoints."
+          }
         },
-        "description": "Delete a book by ID from PostgreSQL."
-      }
+        {
+          "name": "2.1 View Books as Guest (401 Unauthorized)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"]
+            },
+            "description": "Verifies unauthenticated guests cannot view books (returns 401 Unauthorized)."
+          }
+        },
+        {
+          "name": "2.2 View All Books (USER or ADMIN -> 200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"]
+            },
+            "description": "Allowed for both USER and ADMIN roles."
+          }
+        },
+        {
+          "name": "2.2b View Books Filtered (?available=true&genre=Software Engineering)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books?available=true&genre=Software%20Engineering",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"],
+              "query": [
+                {
+                  "key": "available",
+                  "value": "true"
+                },
+                {
+                  "key": "genre",
+                  "value": "Software Engineering"
+                }
+              ]
+            },
+            "description": "Filter books by availability and genre (USER or ADMIN)."
+          }
+        },
+        {
+          "name": "2.3 View Book Details by ID (USER or ADMIN -> 200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"]
+            },
+            "description": "Allowed for both USER and ADMIN roles."
+          }
+        },
+        {
+          "name": "2.4a Add Book as USER (403 Forbidden)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAccessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Unauthorized Book\",\n  \"author\": \"Regular User\",\n  \"genre\": \"Testing\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"]
+            },
+            "description": "Verifies USER role cannot create books (returns 403 Forbidden)."
+          }
+        },
+        {
+          "name": "2.4b Add Book as ADMIN (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('bookId', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Designing Data-Intensive Applications\",\n  \"author\": \"Martin Kleppmann\",\n  \"genre\": \"Data Engineering\",\n  \"available\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books"]
+            },
+            "description": "Creates a new book as ADMIN and stores the returned bookId in collection variables."
+          }
+        },
+        {
+          "name": "2.5a Update Book as USER (403 Forbidden)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAccessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"available\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"]
+            },
+            "description": "Verifies USER role cannot update books (returns 403 Forbidden)."
+          }
+        },
+        {
+          "name": "2.5b Update Book as ADMIN (200 OK)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"available\": false,\n  \"genre\": \"Distributed Systems\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"]
+            },
+            "description": "Partially updates book fields as ADMIN."
+          }
+        },
+        {
+          "name": "2.6a Delete Book as USER (403 Forbidden)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{userAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"]
+            },
+            "description": "Verifies USER role cannot delete books (returns 403 Forbidden)."
+          }
+        },
+        {
+          "name": "2.6b Delete Book as ADMIN (200 OK)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/{{bookId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "books", "{{bookId}}"]
+            },
+            "description": "Deletes a book by ID as ADMIN."
+          }
+        }
+      ]
     }
   ]
 }

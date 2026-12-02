@@ -38,11 +38,20 @@ export const errorHandler: ErrorRequestHandler = (
     return;
   }
 
+  // Handle Prisma unique constraint violation (P2002)
+  if ("code" in err && (err as { code?: string }).code === "P2002") {
+    res.status(409).json({
+      success: false,
+      message: "A record with this unique value already exists",
+    });
+    return;
+  }
+
   // Handle Prisma record-not-found error (P2025) gracefully
   if ("code" in err && (err as { code?: string }).code === "P2025") {
     res.status(404).json({
       success: false,
-      message: "Requested book record was not found",
+      message: "Requested record was not found",
     });
     return;
   }
